@@ -29,33 +29,33 @@ def build_pairing_agent_class() -> type[Any]:
             """Bluez dropped the agent; nothing to clean up."""
 
         @method()
-        def RequestPinCode(self, device: "o") -> "s":  # noqa: F821
+        def RequestPinCode(self, device: "o") -> "s":
             return self.pin
 
         @method()
-        def DisplayPinCode(self, device: "o", pincode: "s"):  # noqa: F821
+        def DisplayPinCode(self, device: "o", pincode: "s"):
             """Printers have no display; nothing to show."""
 
         @method()
-        def RequestPasskey(self, device: "o") -> "u":  # noqa: F821
+        def RequestPasskey(self, device: "o") -> "u":
             return int(self.pin) if self.pin.isdigit() else 0
 
         @method()
-        def DisplayPasskey(  # noqa: F821
-            self, device: "o", passkey: "u", entered: "q"  # noqa: F821
+        def DisplayPasskey(
+            self, device: "o", passkey: "u", entered: "q"
         ):
             """Printers have no keypad; nothing to show."""
 
         @method()
-        def RequestConfirmation(self, device: "o", passkey: "u"):  # noqa: F821
+        def RequestConfirmation(self, device: "o", passkey: "u"):
             """Numeric comparison: returning without an error accepts."""
 
         @method()
-        def RequestAuthorization(self, device: "o"):  # noqa: F821
+        def RequestAuthorization(self, device: "o"):
             """Accept an incoming pairing request."""
 
         @method()
-        def AuthorizeService(self, device: "o", uuid: "s"):  # noqa: F821
+        def AuthorizeService(self, device: "o", uuid: "s"):
             """Accept service authorization (e.g. Serial Port Profile)."""
 
         @method()
