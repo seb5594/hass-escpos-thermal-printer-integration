@@ -1,0 +1,46 @@
+name: Home Assistant CI
+
+on:
+  push:
+    branches: [main, dev]
+    tags: ['v*']
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1' # Weekly: refreshes badge metrics and README values.
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Create the release as a draft for review
+        type: boolean
+        default: false
+
+permissions:
+  actions: read # Lets the README refresh see whether the workflow has run.
+  contents: write
+
+jobs:
+  pipeline:
+    # Keep credentials in the owning repository; never expose them to fork pull requests.
+    # Repository secrets are not passed to untrusted fork pull requests.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Check out the project without retaining Git credentials in the working tree.
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      # Reuse the shared engine instead of duplicating workflow code in every project.
+      - uses: actions/checkout@v7
+        with:
+          repository: seb5594/hass-workflows
+          ref: main
+          token: ${{ secrets.ORCHESTRATION_PAT || github.token }}
+          path: .engine
+          persist-credentials: false
+      - uses: ./.engine/.actions/project
+        with:
+          token: ${{ github.token }}
+          draft: ${{ inputs.draft }}
+          catalog-token: ${{ secrets.ORCHESTRATION_PAT }}

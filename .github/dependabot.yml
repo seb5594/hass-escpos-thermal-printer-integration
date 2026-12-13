@@ -1,58 +1,10 @@
+# GitHub requires this file in each repository; keep it identical to this template.
 version: 2
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    # Dependabot will update pins in pyproject.toml. A companion workflow
-    # auto-syncs Home Assistant manifest requirements on Dependabot PRs.
-    open-pull-requests-limit: 10
-    # CI-L5: group related bumps so a busy week opens 2-3 PRs instead of
-    # 8-10. Each group triggers manifest-sync once, not per dependency.
+      interval: monthly
     groups:
-      ha-test-harness:
-        patterns:
-          - "pytest-homeassistant-custom-component"
-          - "pytest-asyncio"
-          - "pytest-cov"
-      ruff-toolchain:
-        patterns:
-          - "ruff*"
-          - "mypy*"
-      security-tools:
-        patterns:
-          - "bandit*"
-          - "pip-audit*"
-          - "diff-cover*"
-    ignore:
-      # pytest-homeassistant-custom-component hard-pins pytest==9.0.0 (and
-      # any future pin set by that package), so bumping pytest independently
-      # creates an unresolvable conflict. Let the HA test harness drive the
-      # pytest version; revisit if upstream loosens the pin.
-      - dependency-name: "pytest"
-      # dbus-fast is pinned by Home Assistant core (package_constraints.txt)
-      # and the HA bluetooth integration manifest. Bumping it independently
-      # breaks HA installs. Let HA core drive the version; revisit when HA
-      # bumps it.
-      - dependency-name: "dbus-fast"
-      # Pillow is pinned to match Home Assistant core's Pillow pin (HA ships
-      # its own Pillow at runtime). Bumping independently creates an
-      # unresolvable resolver conflict in CI. Let HA drive the version;
-      # revisit when HA bumps it. See pyproject.toml dependencies for context.
-      - dependency-name: "pillow"
-      # respx is hard-pinned by pytest-homeassistant-custom-component
-      # (currently respx==0.22.0). Bumping independently breaks the HA test
-      # harness install. Let the HA test harness drive the version; revisit
-      # if upstream loosens the pin.
-      - dependency-name: "respx"
-      # serialx is pinned by HA core via package_constraints.txt (different
-      # versions across HA releases). Bumping it independently risks
-      # unsatisfiable conflicts. Let HA core drive the version; check
-      # package_constraints.txt when upgrading HA and update pyproject.toml.
-      - dependency-name: "serialx"
+      github-actions:
+        dependency-type: production
