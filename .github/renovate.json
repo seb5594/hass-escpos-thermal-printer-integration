@@ -16,6 +16,7 @@
   ],
   "commitMessagePrefix": "chore(deps):",
   "dependencyDashboard": {
+    "autoclose": true,
     "enabled": true
   },
   "packageRules": [
