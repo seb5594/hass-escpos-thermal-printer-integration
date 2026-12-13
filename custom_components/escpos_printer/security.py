@@ -724,7 +724,7 @@ def _best_effort_resolve(raw_path: str) -> str:
     """
     try:
         return str(Path(raw_path).resolve())
-    except OSError, ValueError:
+    except (OSError, ValueError):
         return raw_path
 
 
@@ -860,11 +860,11 @@ def _is_trusted_font_location(raw_path: str, hass: HomeAssistant) -> bool:
         return True
     try:
         fonts_dir = Path(hass.config.path("fonts")).resolve()
-    except OSError, ValueError:
+    except (OSError, ValueError):
         return False
     try:
         return Path(resolved_str).is_relative_to(fonts_dir)
-    except OSError, ValueError:
+    except (OSError, ValueError):
         return False
 
 
