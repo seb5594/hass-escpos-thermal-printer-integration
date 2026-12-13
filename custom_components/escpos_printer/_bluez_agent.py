@@ -42,7 +42,10 @@ def build_pairing_agent_class() -> type[Any]:
 
         @method()
         def DisplayPasskey(
-            self, device: "o", passkey: "u", entered: "q"  # noqa: F821
+            self,
+            device: "o",
+            passkey: "u",
+            entered: "q",  # noqa: F821
         ):
             """Printers have no keypad; nothing to show."""
 
