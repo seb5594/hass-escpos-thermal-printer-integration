@@ -688,7 +688,7 @@ def _resolve_preview_text_path(
         ) from exc
     try:
         in_tempdir = resolved.is_relative_to(tempdir)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         in_tempdir = False
     if not in_tempdir:
         raise ServiceValidationError(
@@ -1023,7 +1023,7 @@ async def handle_preview_image(call: ServiceCall) -> ServiceResponse:
     # persistent output belongs in a regular automation step.
     try:
         in_tempdir = Path(output_path).is_relative_to(tempdir)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         in_tempdir = False
     if not in_tempdir:
         raise ServiceValidationError(

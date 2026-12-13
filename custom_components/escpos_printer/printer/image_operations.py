@@ -498,7 +498,7 @@ def _supported_image_kwargs(printer: Any) -> frozenset[str] | None:
         return _IMAGE_KWARGS_CACHE[cls]
     try:
         params = inspect.signature(printer.image).parameters.values()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         supported: frozenset[str] | None = None
     else:
         if any(p.kind is p.VAR_KEYWORD for p in params):

@@ -39,7 +39,7 @@ def _supported_barcode_kwargs(printer: Any) -> frozenset[str] | None:
         return _BARCODE_KWARGS_CACHE[cls]
     try:
         params = inspect.signature(printer.barcode).parameters.values()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         supported: frozenset[str] | None = None
     else:
         if any(p.kind is p.VAR_KEYWORD for p in params):
@@ -156,7 +156,7 @@ class BarcodeOperationsMixin:
                 await hass.async_add_executor_job(_do_print, printer)
                 await self._apply_cut_and_feed(hass, printer, cut, feed)
                 failed = False
-            except (BarcodeTypeError, BarcodeCodeError, BarcodeSizeError):
+            except BarcodeTypeError, BarcodeCodeError, BarcodeSizeError:
                 # python-escpos validates the barcode type/payload/size
                 # before writing anything to the transport -- the
                 # connection is fine, only this payload is bad. Don't

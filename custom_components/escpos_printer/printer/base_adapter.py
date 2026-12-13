@@ -652,7 +652,7 @@ class EscposPrinterAdapterBase(
                 data = profile_obj.profile_data["media"]["width"]["pixels"]
                 if isinstance(data, (int, float)):
                     width = int(data)
-            except (AttributeError, KeyError, TypeError, ValueError):
+            except AttributeError, KeyError, TypeError, ValueError:
                 width = None
         self._cached_profile_width = width
         self._profile_width_lookup_done = True
@@ -845,7 +845,7 @@ class EscposPrinterAdapterBase(
                     await _print_prepared_under_lock(hass, printer, prepared)
                     await self._apply_cut_and_feed(hass, printer, cut, feed)
                     failed = False
-                except (asyncio.CancelledError, Exception):  # pragma: no cover (T-L4)
+                except asyncio.CancelledError, Exception:  # pragma: no cover (T-L4)
                     # S-M3: shield the cleanup so a second cancellation
                     # mid-flush doesn't leave paper half-printed. Only
                     # ``Exception`` is suppressed here — deliberately not
