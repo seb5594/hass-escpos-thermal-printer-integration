@@ -10,6 +10,7 @@ import re
 from typing import Literal
 
 CRAFTSCO_4777_DIALECT = "craftsco_4777"
+FICHERO_A4_DIALECT = "fichero_a4"
 _CRAFTSCO_4777_LEGACY = "crafts&co|4777"
 _CRAFTSCO_4777_AIYIN = "crafts&co_4777"
 type CraftsCo4777Variant = Literal["compressed", "lujiang", "aiyin"]
@@ -56,6 +57,7 @@ class BlePrinterProfile:
     width: int
     dialect: str
     label_rows: int = 0
+    max_density: int = 2
     advertisement_prefixes: tuple[str, ...] = ()
     model_names: tuple[str, ...] = ()
     preferred_write_uuid: str | None = None
@@ -86,6 +88,7 @@ def get_ble_profiles() -> dict[str, BlePrinterProfile]:
             width=data["width"],
             dialect=data["dialect"],
             label_rows=data.get("label_rows", 0),
+            max_density=data.get("max_density", 2),
             advertisement_prefixes=tuple(data.get("advertisement_prefixes", ())),
             model_names=tuple(data.get("model_names", ())),
             preferred_write_uuid=data.get("preferred_write_uuid"),

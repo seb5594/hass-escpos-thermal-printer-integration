@@ -239,8 +239,15 @@ class BleFlowMixin:
             return "ble_not_found"
         try:
             async with open_ble_printer(self.hass, mac, timeout, profile) as link:
-                model = await link.read_model()
                 name = link.advertised_name
+                try:
+                    model = await link.read_model()
+                except TimeoutError:
+                    # A profile that names no models identifies its printer by
+                    # the advertisement; such firmware may not answer the query.
+                    if profile.model_names or not profile.matches_advertisement(name):
+                        raise
+                    model = ""
         except BlePrinterMismatchError:
             return "ble_model_mismatch"
         except BLE_ERRORS:
