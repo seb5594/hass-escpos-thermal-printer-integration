@@ -63,7 +63,7 @@ jobs:
       - name: Install Cosign
         # Required by the Opengrep install script's --verify-signatures flag,
         # which validates the binary against the sigstore-signed release.
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Install Opengrep
         # Opengrep is an open-source (LGPL-2.1) fork of Semgrep maintained by
