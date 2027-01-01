@@ -252,7 +252,9 @@ class BlePrinterLink:
             return len(name) > 2 and name.isascii() and name.decode().isprintable()
 
         response = await self.request(b"\x10\xff\x20\xf0", is_name)
-        return response.decode("ascii").strip("\x00\r\n ")
+        model = response.decode("ascii").strip("\x00\r\n ")
+        _LOGGER.debug("BLE printer model: %s", model)
+        return model
 
     async def print_job(
         self, profile: BlePrinterProfile, raster: bytes, feed_dots: int, density: int | None
