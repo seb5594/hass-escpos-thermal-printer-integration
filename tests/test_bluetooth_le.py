@@ -641,21 +641,27 @@ def test_fichero_a4_profile_maps_the_density_range():
     assert label.density == 2
 
 
-def _fichero_a4_link():
-    """A link to a fake A4 printer behind BlueZ, and the payloads written to it."""
+class _BlueZ:
+    """A BlueZ backend: the characteristic reports MTU 23 until it is acquired."""
+
+    _mtu_size = None
+
+    def __init__(self, error=None):
+        self._error = error
+
+    async def _acquire_mtu(self):
+        if self._error is not None:
+            raise self._error
+        self._mtu_size = 500
+
+
+def _fichero_a4_link(backend=None, max_write=20):
+    """A link to a fake A4 printer, by default on BlueZ, and the payloads written to it."""
     char = SimpleNamespace(
-        properties=["write-without-response"], max_write_without_response_size=20
+        properties=["write-without-response"], max_write_without_response_size=max_write
     )
-
-    class Backend:
-        _mtu_size = None
-
-        async def _acquire_mtu(self):
-            # BlueZ reports MTU 23 on the characteristic until it is acquired.
-            self._mtu_size = 500
-
     client = AsyncMock()
-    client._backend = Backend()
+    client._backend = backend or _BlueZ()
     link = BlePrinterLink(client, char, "FICHERO_6181_BLE")
     writes = []
     replies = {b"\x10\xff\x40": b"\x00", b"\x10\xff\x10\x00\x03": b"OK", _A4_STOP: b"\xaa"}
@@ -703,6 +709,45 @@ async def test_fichero_a4_prints_a_page_as_one_raster():
     assert sleep.await_args_list.count(((0.02,), {})) == len(setup) + len(finish)
 
 
+def _raster_chunks(writes):
+    """The packets of the raster, without the commands around it."""
+    start = next(i for i, payload in enumerate(writes) if payload.startswith(b"\x1dv0"))
+    return writes[start:-2]
+
+
+async def test_fichero_a4_pauses_briefly_through_a_proxy():
+    """A proxy gets a short pause after every packet, but data faster than it prints."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    stride = profile.width // 8
+    link, writes = _fichero_a4_link(backend=SimpleNamespace(), max_write=497)
+    raster = b"\x1dv0\x00" + pack("<HH", stride, 300) + bytes(range(206)) * 300
+    with patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()) as sleep:
+        await link.print_job(profile, raster, 0, None)
+
+    chunks = _raster_chunks(writes)
+    assert b"".join(chunks) == raster
+    delay = ble_transport._A4_PROXY_DELAY
+    assert sleep.await_args_list.count(((delay,), {})) == len(chunks)
+    # It prints about 80 rows per second and must not run out of data.
+    assert len(chunks[0]) / delay / stride > 100
+
+
+@pytest.mark.parametrize("error", [BleakError("gone"), AssertionError("no MTU"), TimeoutError()])
+async def test_fichero_a4_prints_without_the_real_mtu(error):
+    """If BlueZ does not tell the MTU, the page goes out in small packets, still unpaced."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    link, writes = _fichero_a4_link(backend=_BlueZ(error))
+    raster = b"\x1dv0\x00" + pack("<HH", profile.width // 8, 30) + bytes(range(206)) * 30
+    with patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()) as sleep:
+        await link.print_job(profile, raster, 0, None)
+
+    chunks = _raster_chunks(writes)
+    assert b"".join(chunks) == raster
+    assert max(map(len, chunks)) == 20
+    # One pause for each command, none for the raster.
+    assert sleep.await_args_list.count(((0.02,), {})) == len(writes) - len(chunks)
+
+
 async def test_fichero_a4_feeds_without_a_page():
     """A feed on its own moves the paper as far as asked."""
     profile = get_ble_profiles()["fichero_a4_6181"]
@@ -735,6 +780,39 @@ async def test_fichero_a4_waits_longer_for_longer_pages():
         await link.print_job(profile, header + bytes(2400 * profile.width // 8), 0, None)
     # A full A4 page took 33 s on the printer.
     assert timeouts == [pytest.approx(140)]
+
+
+@pytest.mark.parametrize(
+    ("profile_key", "name", "model", "error"),
+    [
+        ("fichero_a4_6181", "FICHERO_6181_BLE", "A4", None),
+        # The narrow label printer, chosen by mistake, answers the model query.
+        ("fichero_a4_6181", "FICHERO_5836_BLE", "D11s", "ble_model_mismatch"),
+        ("fichero_a4_6181", _MAC, "D11s", "ble_model_mismatch"),
+        # The generic profile names no printer and still takes any.
+        ("luckprinter_384", "Some printer", "XYZ", None),
+    ],
+)
+async def test_setup_checks_the_name_when_the_profile_lists_no_models(
+    profile_key, name, model, error
+):
+    """A model reply alone does not identify the A4 printer."""
+    link = AsyncMock()
+    link.advertised_name = name
+    link.read_model.return_value = model
+
+    @asynccontextmanager
+    async def open_link(*args):
+        yield link
+
+    with (
+        patch.object(ble_steps, "bluetooth_api", return_value=Mock()),
+        patch.object(ble_steps, "open_ble_printer", open_link),
+    ):
+        result = await ble_steps.BleFlowMixin._probe_ble_model(
+            SimpleNamespace(hass=None), _MAC, 1, get_ble_profiles()[profile_key]
+        )
+    assert result == error
 
 
 async def test_fichero_a4_setup_without_model_reply(hass):  # type: ignore[no-untyped-def]

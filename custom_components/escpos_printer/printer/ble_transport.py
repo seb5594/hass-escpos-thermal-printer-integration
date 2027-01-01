@@ -53,6 +53,7 @@ BLE_PRINTER_SERVICES = frozenset(
 BLE_ERRORS = (BleakError, OSError, TimeoutError)
 _DEFAULT_ATT_PAYLOAD = 20
 _MAX_CHUNK = 200
+_CHUNK_DELAY = 0.02
 _COMPRESSED_CHUNK = 100
 _COMPRESSED_CHUNK_DELAY = 0.04
 _REPLY_TIMEOUT = 5
@@ -61,6 +62,7 @@ _FATAL_STATUS = 0x56  # Cover open, paper out, or printhead overheated.
 _A4_TEAR_ROWS = 160  # 20 mm, moves the last printed row past the tear bar.
 _A4_SETUP_PAUSE = 0.3  # The A4 printer answers neither enable, paper type nor feed.
 _A4_SLOWEST_ROWS = 30  # Rows per second to allow for; it prints about 80.
+_A4_PROXY_DELAY = 0.008  # Per 200 bytes: about 120 rows per second.
 
 
 _AD_LOCAL_NAME_TYPES = (0x08, 0x09)  # shortened / complete local name
@@ -172,8 +174,8 @@ class BlePrinterLink:
         if not self._notifications.full():
             self._notifications.put_nowait(bytes(data))
 
-    async def learn_mtu(self) -> None:
-        """Ask BlueZ for the negotiated MTU.
+    async def learn_mtu(self) -> bool:
+        """Ask BlueZ for the negotiated MTU and return whether it runs the link.
 
         BlueZ can report the default 23 bytes on a characteristic although the
         link negotiated more; acquiring the write channel returns the real
@@ -181,20 +183,21 @@ class BlePrinterLink:
         """
         backend = getattr(self._client, "_backend", None)
         if (acquire := getattr(backend, "_acquire_mtu", None)) is None:
-            return
+            return False
         try:
             async with asyncio.timeout(_REPLY_TIMEOUT):
                 await acquire()
         except (*BLE_ERRORS, AssertionError) as err:
             _LOGGER.debug("Could not read the BLE MTU: %s", err)
-            return
+            return True
         if isinstance(mtu := getattr(backend, "_mtu_size", None), int):
             self._mtu = mtu
+        return True
 
     async def write(
-        self, payload: bytes, *, compressed_raster: bool = False, paced: bool = True
+        self, payload: bytes, *, compressed_raster: bool = False, delay: float = _CHUNK_DELAY
     ) -> None:
-        """Write bounded ATT chunks, pacing writes without response."""
+        """Write bounded ATT chunks, pausing after each write without response."""
         size = _DEFAULT_ATT_PAYLOAD
         if not self._with_response:
             size = self._write.max_write_without_response_size
@@ -211,8 +214,8 @@ class BlePrinterLink:
                 )
             if compressed_raster:
                 await asyncio.sleep(_COMPRESSED_CHUNK_DELAY)
-            elif not self._with_response and paced:
-                await asyncio.sleep(0.02)
+            elif not self._with_response and delay:
+                await asyncio.sleep(delay)
 
     def _check_raster_buffer(self) -> None:
         if self._discarded_raster:
@@ -310,11 +313,13 @@ class BlePrinterLink:
     async def _print_fichero_a4(self, raster: bytes, feed_dots: int) -> None:
         """Print one page on the Fichero A4 printer (6181) on roll paper.
 
-        The raster goes out without pauses: the printer prints about 80 rows
-        per second, and 200 bytes every 20 ms are only 48. When it ran out of
-        data in tests, it printed faint copies of earlier rows or stopped.
+        The raster must not go out at the usual pace: the printer prints about
+        80 rows per second, and 200 bytes every 20 ms are only 48. When it ran
+        out of data in tests, it printed faint copies of earlier rows or stopped.
         """
-        await self.learn_mtu()
+        # BlueZ queues the packets and sends them as fast as the link takes
+        # them. A proxy may drop packets that arrive faster than that.
+        delay = 0 if await self.learn_mtu() else _A4_PROXY_DELAY
         # Vendor app sequence for roll paper: enable, wake-up, paper type 01.
         await self.write(b"\x10\xff\xfe\x01")
         await asyncio.sleep(_A4_SETUP_PAUSE)
@@ -326,7 +331,7 @@ class BlePrinterLink:
         if raster:
             rows = unpack_from("<HH", raster, 4)[1]
             feed_dots = max(_A4_TEAR_ROWS, feed_dots)
-            await self.write(raster, paced=False)
+            await self.write(raster, delay=delay)
             await asyncio.sleep(0.5)
         await self.write(b"\x10\xff\xf0" + pack("<H", min(feed_dots, 0xFFFF)))
         await asyncio.sleep(_A4_SETUP_PAUSE)
