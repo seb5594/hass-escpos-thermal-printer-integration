@@ -9,7 +9,7 @@ and releases are versioned by date: `YYYY.MM.DD`, with `.1`, `.2`, … for furth
 
 ### Added
 
-- Fichero A4 Printer (6181) BLE profile for A4 roll paper: 1648-dot pages, five density levels, paper feed past the tear bar, and setup by Bluetooth name.
+- Fichero A4 Printer (6181) BLE profile for A4 roll paper: 1648-dot pages, five density levels, and paper feed past the tear bar.
 
 ### Fixed
 

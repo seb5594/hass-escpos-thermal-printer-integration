@@ -783,23 +783,19 @@ async def test_fichero_a4_waits_longer_for_longer_pages():
 
 
 @pytest.mark.parametrize(
-    ("profile_key", "name", "model", "error"),
+    ("reply", "error"),
     [
-        ("fichero_a4_6181", "FICHERO_6181_BLE", "A4", None),
-        # The narrow label printer, chosen by mistake, answers the model query.
-        ("fichero_a4_6181", "FICHERO_5836_BLE", "D11s", "ble_model_mismatch"),
-        ("fichero_a4_6181", _MAC, "D11s", "ble_model_mismatch"),
-        # The generic profile names no printer and still takes any.
-        ("luckprinter_384", "Some printer", "XYZ", None),
+        ("FICHERO_6181", None),
+        # The narrow label printer, chosen by mistake.
+        ("D11s", "ble_model_mismatch"),
+        (TimeoutError("No reply to BLE command 10 ff 20 f0"), "ble_cannot_connect"),
     ],
 )
-async def test_setup_checks_the_name_when_the_profile_lists_no_models(
-    profile_key, name, model, error
-):
-    """A model reply alone does not identify the A4 printer."""
+async def test_fichero_a4_setup_checks_the_model_reply(reply, error):
+    """Only the A4 printer is set up with the 1648-dot profile."""
     link = AsyncMock()
-    link.advertised_name = name
-    link.read_model.return_value = model
+    link.advertised_name = "FICHERO_6181_BLE"
+    link.read_model.side_effect = [reply]
 
     @asynccontextmanager
     async def open_link(*args):
@@ -810,45 +806,6 @@ async def test_setup_checks_the_name_when_the_profile_lists_no_models(
         patch.object(ble_steps, "open_ble_printer", open_link),
     ):
         result = await ble_steps.BleFlowMixin._probe_ble_model(
-            SimpleNamespace(hass=None), _MAC, 1, get_ble_profiles()[profile_key]
+            SimpleNamespace(hass=None), _MAC, 1, get_ble_profiles()["fichero_a4_6181"]
         )
     assert result == error
-
-
-async def test_fichero_a4_setup_without_model_reply(hass):  # type: ignore[no-untyped-def]
-    """The A4 printer is recognised by its advertisement when it ignores the model query."""
-    profiles = get_ble_profiles()
-    api = Mock()
-    api.async_last_service_info.return_value = None
-    api.async_discovered_service_info.return_value = [
-        SimpleNamespace(address=_MAC, name="FICHERO_6181_BLE", service_uuids=[])
-    ]
-    link = AsyncMock()
-    link.advertised_name = "FICHERO_6181_BLE"
-    link.read_model.side_effect = TimeoutError("No reply to BLE command 10 ff 20 f0")
-
-    @asynccontextmanager
-    async def open_link(*args):
-        yield link
-
-    with (
-        patch.object(ble_steps, "bluetooth_api", return_value=api),
-        patch.object(ble_steps, "open_ble_printer", open_link),
-        patch.object(ble_adapter, "open_ble_printer", open_link),
-    ):
-        flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        flow_id = flow["flow_id"]
-        await hass.config_entries.flow.async_configure(
-            flow_id, {CONF_CONNECTION_TYPE: "bluetooth_le"}
-        )
-        # A profile that names models still needs the reply.
-        result = await hass.config_entries.flow.async_configure(
-            flow_id, {"ble_profile": "fichero_label_d11s", "bt_mac": _MAC}
-        )
-        assert result["errors"] == {"base": "ble_cannot_connect"}
-        result = await hass.config_entries.flow.async_configure(
-            flow_id, {"ble_profile": "fichero_a4_6181", "bt_mac": _MAC}
-        )
-        assert result["type"] == "create_entry"
-        assert result["title"] == profiles["fichero_a4_6181"].name
-        await hass.async_block_till_done()

@@ -50,15 +50,13 @@ goes out without pauses through a local adapter, and with a pause of only
 transfers, pages had faint dotted copies of rows from about 12 mm earlier,
 or broke off. After a page breaks off, switch the printer off and on.
 
-Setup recognizes the printer by its Bluetooth name, because it may not
-answer the model query. Like the label printer, it accepts only one
-Bluetooth connection at a time. Another Bluetooth connection held open on
-the same adapter can slow the transfer down.
+Like the label printer, it accepts only one Bluetooth connection at a
+time. Another Bluetooth connection held open on the same adapter can slow
+the transfer down.
 
-These commands printed a full A4 page (2351 rows) correctly on hardware,
-sent by the [fichero-printer](https://github.com/chrisch4n/fichero-printer)
-integration through a local Bluetooth adapter. This profile itself and
-Bluetooth proxies still need confirmation on hardware.
+This profile printed a 40 cm page (3200 rows) as one raster on hardware,
+through a local Bluetooth adapter. Printing through a Bluetooth proxy
+still needs confirmation on hardware.
 
 ### Continuous-paper profiles
 

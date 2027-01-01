@@ -239,15 +239,8 @@ class BleFlowMixin:
             return "ble_not_found"
         try:
             async with open_ble_printer(self.hass, mac, timeout, profile) as link:
+                model = await link.read_model()
                 name = link.advertised_name
-                try:
-                    model = await link.read_model()
-                except TimeoutError:
-                    # A printer identified by its advertised name (see below)
-                    # may leave the model query unanswered.
-                    if profile.model_names or not profile.matches_advertisement(name):
-                        raise
-                    model = ""
         except BlePrinterMismatchError:
             return "ble_model_mismatch"
         except BLE_ERRORS:
@@ -256,10 +249,6 @@ class BleFlowMixin:
             matches = craftsco_4777_variant(name, model) is not None
         elif is_craftsco_4777_name(name) or is_craftsco_4777_name(model):
             return "ble_use_4777_profile"
-        elif profile.advertisement_prefixes and not profile.model_names:
-            # Any reply would pass, so only the advertised name tells the
-            # printer apart from other models.
-            matches = profile.matches_advertisement(name)
         else:
             matches = profile.matches_model(model)
         return None if matches else "ble_model_mismatch"
