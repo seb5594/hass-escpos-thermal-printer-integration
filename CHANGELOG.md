@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Fichero A4 Printer (6181) BLE profile.** Support 1648-dot roll-paper
+  raster jobs and five density levels. A 3200-row page and standalone feed
+  were confirmed by the contributor through a local Bluetooth adapter.
+  Bluetooth proxy printing has not been confirmed on hardware.
+
 - **Cash drawer support.** New `escpos_printer.open_cash_drawer` action
   pulses the printer's drawer-kick connector (the RJ11/RJ12 port marked DK).
   `pin` picks pin 2 (default, the standard drawer pin) or pin 5, and

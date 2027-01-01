@@ -241,6 +241,7 @@ actions work the same way. They can't cut, beep, reset or open a cash drawer.
 | Luck Jingle L2 | Continuous, 576 dots (304 dpi) | Yes, firmware V1.04 |
 | Fichero Mini Pocket Printer (3561) | Continuous, 384 dots | Not yet confirmed |
 | Fichero Label Printer (D11s) | Labels, 96 dots | Not yet confirmed |
+| Fichero A4 Printer (6181) | A4 roll, 1648 dots (203 dpi) | Yes, local Bluetooth adapter; proxy untested |
 | Other LuckPrinter models | Continuous, 384 dots | Generic profile, may work |
 
 See [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble). Tried one?
