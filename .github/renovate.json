@@ -113,6 +113,19 @@
         "ghcr.io/seb5594/home-assistant-base-python"
       ],
       "enabled": false
+    },
+    {
+      "description": "pytest-homeassistant-custom-component pins these exactly; raise them together with it",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchPackageNames": [
+        "pytest",
+        "respx",
+        "Pillow",
+        "pillow"
+      ],
+      "enabled": false
     }
   ],
   "customManagers": [
